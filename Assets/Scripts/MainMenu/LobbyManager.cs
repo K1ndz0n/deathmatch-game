@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Text;
 using Steamworks;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
@@ -20,6 +22,8 @@ public class LobbyManager : MonoBehaviour
     public GameObject codePanel;
     public GameObject lobbyPanel;
 
+    public Button startButton;
+    
     private const string GameKey = "ptak2137";
     [NonSerialized] public string pendingCode = "";
     private CSteamID currentLobby = CSteamID.Nil;
@@ -28,6 +32,14 @@ public class LobbyManager : MonoBehaviour
     private Callback<LobbyMatchList_t> lobbyList;
     private Callback<LobbyEnter_t> lobbyEntered;
     private Callback<LobbyChatUpdate_t> lobbyChatUpdate;
+    private Callback<LobbyDataUpdate_t> lobbyDataUpdate;
+
+    private bool isHost = false;
+
+    private void Awake()
+    {
+        DontDestroyOnLoad(gameObject);
+    }
 
     private void OnEnable()
     {
@@ -37,6 +49,7 @@ public class LobbyManager : MonoBehaviour
         lobbyList = Callback<LobbyMatchList_t>.Create(OnLobbyList);
         lobbyEntered = Callback<LobbyEnter_t>.Create(OnLobbyEntered);
         lobbyChatUpdate = Callback<LobbyChatUpdate_t>.Create(OnLobbyChatUpdate);
+        lobbyDataUpdate = Callback<LobbyDataUpdate_t>.Create(OnLobbyDataUpdate);
     }
 
     private void OnDisable()
@@ -44,6 +57,8 @@ public class LobbyManager : MonoBehaviour
         lobbyCreated?.Dispose();
         lobbyList?.Dispose();
         lobbyEntered?.Dispose();
+        lobbyChatUpdate?.Dispose();
+        lobbyDataUpdate?.Dispose();
     }
 
     public void HostLobbyWithCode()
@@ -115,8 +130,11 @@ public class LobbyManager : MonoBehaviour
         mainPanel.SetActive(false);
         codePanel.SetActive(false);
         lobbyPanel.SetActive(true);
-
         lobbyCodeText.text = $"Code: {pendingCode}";
+        
+        isHost = SteamMatchmaking.GetLobbyOwner(currentLobby) == SteamUser.GetSteamID();
+        startButton.enabled = isHost;
+        
         UpdatePlayerList();
     }
     
@@ -125,7 +143,29 @@ public class LobbyManager : MonoBehaviour
         if (currentLobby == CSteamID.Nil) return;
         if (callback.m_ulSteamIDLobby != currentLobby.m_SteamID) return;
 
+        isHost = SteamMatchmaking.GetLobbyOwner(currentLobby) == SteamUser.GetSteamID();
+        startButton.enabled = isHost;
+        
         UpdatePlayerList();
+    }
+    
+    private void OnLobbyDataUpdate(LobbyDataUpdate_t callback)
+    {
+        if (currentLobby == CSteamID.Nil) return;
+        if (callback.m_ulSteamIDLobby != currentLobby.m_SteamID) return;
+
+        string startFlag = SteamMatchmaking.GetLobbyData(currentLobby, "start");
+        
+        if (startFlag == "1")
+        {
+            if (isHost)
+                NetworkManager.Singleton.StartHost();
+            else
+                NetworkManager.Singleton.StartClient();
+
+            NetworkManager.Singleton.SceneManager
+                .LoadScene("GameScene", LoadSceneMode.Single);
+        }
     }
 
     private static string GenerateCode(int length)
@@ -182,5 +222,10 @@ public class LobbyManager : MonoBehaviour
         mainPanel.SetActive(true);
         codePanel.SetActive(false);
         lobbyPanel.SetActive(false);
+    }
+
+    public void StartGame()
+    {
+        SteamMatchmaking.SetLobbyData(currentLobby, "start", "1");
     }
 }

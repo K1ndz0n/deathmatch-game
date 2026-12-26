@@ -1,4 +1,5 @@
 using GunScripts;
+using Steamworks;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -11,7 +12,7 @@ public class GameManager : MonoBehaviour
     
     void Awake()
     {
-        SpawnPlayer();
+        //SpawnPlayer();
     }
 
     private void SpawnPlayer()
@@ -25,5 +26,10 @@ public class GameManager : MonoBehaviour
         {
             startingGun.Initialize(playerCam, Vector3.zero);
         }
+        
+        if (SteamManager.Initialized)
+            Debug.Log(SteamFriends.GetPersonaName());
+        else
+            Debug.Log("offline");
     }
 }
