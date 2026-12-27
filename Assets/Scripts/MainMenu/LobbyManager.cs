@@ -11,6 +11,8 @@ using Random = UnityEngine.Random;
 
 public class LobbyManager : MonoBehaviour
 {
+    public static LobbyManager Instance;
+    
     [SerializeField] private TMP_InputField codeInput;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private int maxMembers = 8;
@@ -26,7 +28,7 @@ public class LobbyManager : MonoBehaviour
     
     private const string GameKey = "ptak2137";
     [NonSerialized] public string pendingCode = "";
-    private CSteamID currentLobby = CSteamID.Nil;
+    [NonSerialized] public CSteamID currentLobby = CSteamID.Nil;
 
     private Callback<LobbyCreated_t> lobbyCreated;
     private Callback<LobbyMatchList_t> lobbyList;
@@ -38,6 +40,13 @@ public class LobbyManager : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -63,6 +72,7 @@ public class LobbyManager : MonoBehaviour
 
     public void HostLobbyWithCode()
     {
+        Debug.Log($"Initialized: {SteamManager.Initialized}");
         if (!SteamManager.Initialized || !SteamUser.BLoggedOn()) return;
 
         pendingCode = GenerateCode(6);
@@ -208,7 +218,7 @@ public class LobbyManager : MonoBehaviour
     {
         GUIUtility.systemCopyBuffer = pendingCode;
     }
-    
+
     public void LeaveLobby()
     {
         if (SteamManager.Initialized && currentLobby != CSteamID.Nil)
@@ -218,6 +228,11 @@ public class LobbyManager : MonoBehaviour
         pendingCode = "";
 
         if (codeInput != null) codeInput.text = "";
+    }
+    
+    public void LeaveLobbyFromMainMenu()
+    {
+        LeaveLobby();
         
         mainPanel.SetActive(true);
         codePanel.SetActive(false);

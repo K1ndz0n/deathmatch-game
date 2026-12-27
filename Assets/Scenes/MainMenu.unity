@@ -268,8 +268,8 @@ GameObject:
   - component: {fileID: 124822906}
   - component: {fileID: 124822905}
   m_Layer: 0
-  m_Name: Camera
-  m_TagString: Untagged
+  m_Name: Main Camera
+  m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1675,7 +1675,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &584339768
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2113,7 +2113,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1999179532}
         m_TargetAssemblyTypeName: LobbyManager, Assembly-CSharp
-        m_MethodName: LeaveLobby
+        m_MethodName: LeaveLobbyFromMainMenu
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -2831,6 +2831,7 @@ GameObject:
   - component: {fileID: 1081469312}
   - component: {fileID: 1081469311}
   - component: {fileID: 1081469313}
+  - component: {fileID: 1081469314}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -2909,6 +2910,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ConnectToSteamID: 0
   options: []
+--- !u!114 &1081469314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081469310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c65985b45d1f4576b41ff8a02b8b1ad7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1168847384
 GameObject:
   m_ObjectHideFlags: 0
@@ -4339,7 +4352,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &2066091223
 RectTransform:
   m_ObjectHideFlags: 0

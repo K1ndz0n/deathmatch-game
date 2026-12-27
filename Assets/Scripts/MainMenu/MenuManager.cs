@@ -1,5 +1,6 @@
 using Steamworks;
 using TMPro;
+using Unity.Netcode;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -39,8 +40,9 @@ public class MenuManager : MonoBehaviour
 
     public void StartSoloGame()
     {
-        Debug.Log("duppppp");
-        SceneManager.LoadScene(1);
+        NetworkManager.Singleton.StartHost();
+        NetworkManager.Singleton.SceneManager
+            .LoadScene("GameScene", LoadSceneMode.Single);
     }
 
     public void ShowCodePanel()

@@ -39,6 +39,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenuManager.IsPaused) return;
+        
         isGrounded = characterController.isGrounded;
 
         if (isGrounded && velocity.y < 0)

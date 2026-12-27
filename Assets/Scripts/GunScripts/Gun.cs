@@ -62,6 +62,8 @@ namespace GunScripts
         
         private void Update()
         {
+            if (PauseMenuManager.IsPaused) return;
+            
             currentSpreadTime -= Time.deltaTime;
             if (currentSpreadTime > 0)
             {
