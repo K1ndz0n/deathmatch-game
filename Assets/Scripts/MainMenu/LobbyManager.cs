@@ -37,6 +37,7 @@ public class LobbyManager : MonoBehaviour
     private Callback<LobbyDataUpdate_t> lobbyDataUpdate;
 
     private bool isHost = false;
+    private bool hasStartedMatch = false;
 
     private void Awake()
     {
@@ -143,7 +144,11 @@ public class LobbyManager : MonoBehaviour
         lobbyCodeText.text = $"Code: {pendingCode}";
         
         isHost = SteamMatchmaking.GetLobbyOwner(currentLobby) == SteamUser.GetSteamID();
-        startButton.enabled = isHost;
+        if (startButton != null)
+        {
+            startButton.gameObject.SetActive(isHost);
+            startButton.interactable = isHost;
+        }
         
         UpdatePlayerList();
     }
@@ -161,21 +166,60 @@ public class LobbyManager : MonoBehaviour
     
     private void OnLobbyDataUpdate(LobbyDataUpdate_t callback)
     {
+        if (hasStartedMatch) return;
         if (currentLobby == CSteamID.Nil) return;
         if (callback.m_ulSteamIDLobby != currentLobby.m_SteamID) return;
 
         string startFlag = SteamMatchmaking.GetLobbyData(currentLobby, "start");
-        
-        if (startFlag == "1")
-        {
-            if (isHost)
-                NetworkManager.Singleton.StartHost();
-            else
-                NetworkManager.Singleton.StartClient();
+        if (startFlag != "1") return;
 
-            NetworkManager.Singleton.SceneManager
-                .LoadScene("GameScene", LoadSceneMode.Single);
+        var nm = NetworkManager.Singleton;
+        if (nm == null) return;
+
+        hasStartedMatch = true;
+
+        if (isHost)
+        {
+            nm.OnServerStarted += OnHostServerStarted;
+            if (!nm.StartHost())
+            {
+                nm.OnServerStarted -= OnHostServerStarted;
+                hasStartedMatch = false;
+            }
         }
+        else
+        {
+            CSteamID hostId = SteamMatchmaking.GetLobbyOwner(currentLobby);
+            SetTransportTargetSteamId(nm, hostId);
+            nm.StartClient();
+        }
+    }
+
+    private void OnHostServerStarted()
+    {
+        var nm = NetworkManager.Singleton;
+        if (nm == null) return;
+
+        nm.OnServerStarted -= OnHostServerStarted;
+        nm.SceneManager.LoadScene("GameScene", LoadSceneMode.Single);
+    }
+
+    private void SetTransportTargetSteamId(NetworkManager nm, CSteamID hostId)
+    {
+        var transport = nm.NetworkConfig.NetworkTransport;
+        if (transport == null) return;
+        
+        var type = transport.GetType();
+        var prop = type.GetProperty("ConnectToSteamID") ?? type.GetProperty("TargetSteamID");
+        if (prop != null && prop.CanWrite)
+        {
+            prop.SetValue(transport, hostId.m_SteamID);
+            return;
+        }
+
+        var field = type.GetField("ConnectToSteamID") ?? type.GetField("TargetSteamID");
+        if (field != null)
+            field.SetValue(transport, hostId.m_SteamID);
     }
 
     private static string GenerateCode(int length)
@@ -226,6 +270,7 @@ public class LobbyManager : MonoBehaviour
         
         currentLobby = CSteamID.Nil;
         pendingCode = "";
+        hasStartedMatch = false;
 
         if (codeInput != null) codeInput.text = "";
     }
